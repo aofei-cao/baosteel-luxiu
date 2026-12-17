@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2#转炉炉修指挥看板 · 第83次炉修</title>
+<style>
+:root{
+  --bg:#0a0f15; --panel:#111a24; --panel2:#16212e; --panel3:#1b2837;
+  --line:#243244; --line2:#2e4056; --text:#e8eef6; --muted:#8a9bb0; --dim:#5d7089;
+  --acc:#ff8a3d; --acc2:#4cc9f0; --ok:#3ddc97; --warn:#ffc857; --danger:#ff5d5d; --purple:#a78bfa;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#eef2f7; --panel:#ffffff; --panel2:#f6f9fc; --panel3:#edf3f9;
+  --line:#d9e2ec; --line2:#c7d4e2; --text:#17232f; --muted:#566a80; --dim:#8294a8;
+  --shadow:0 6px 22px rgba(30,55,85,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",sans-serif;
+  font-size:14px; line-height:1.55; padding:0 0 40px; min-height:100vh;
+  background-image:
+    radial-gradient(1000px 420px at 12% -8%, rgba(255,138,61,.09), transparent 70%),
+    radial-gradient(900px 400px at 92% 0%, rgba(76,201,240,.07), transparent 70%),
+    linear-gradient(rgba(255,255,255,.014) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.014) 1px, transparent 1px);
+  background-size:auto,auto,34px 34px,34px 34px;
+}
+.wrap{max-width:1680px;margin:0 auto;padding:0 22px}
+.mono{font-family:"DIN Alternate","Bahnschrift",Consolas,"Roboto Mono",monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:1px solid var(--line); background:linear-gradient(180deg,rgba(255,138,61,.07),transparent);
+  position:relative; overflow:hidden;
+}
+header:before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--acc) 18%,#ffd08a 42%,var(--acc2) 78%,transparent);opacity:.9}
+.hd{display:flex;align-items:center;gap:22px;padding:20px 0 18px;flex-wrap:wrap}
+.logo{width:50px;height:50px;flex:0 0 50px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#ff9a4d,#e2611c);box-shadow:0 6px 22px rgba(255,122,42,.32);
+  font-size:23px;font-weight:800;color:#231206;letter-spacing:-1px}
+.hd h1{font-size:25px;font-weight:800;letter-spacing:.5px;line-height:1.2}
+.hd h1 span{color:var(--acc)}
+.hd .sub{color:var(--muted);font-size:12.5px;margin-top:5px;letter-spacing:.3px}
+.hd-meta{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mtag{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12px;color:var(--muted)}
+.mtag b{color:var(--text);font-weight:700;margin-left:6px}
+.mtag.acc b{color:var(--acc)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:8px;
+  padding:8px 13px;font-size:12px;cursor:pointer;font-family:inherit;transition:.18s}
+.btn:hover{color:var(--text);border-color:var(--acc);transform:translateY(-1px)}
+.btn.on{color:var(--acc);border-color:var(--acc);background:rgba(255,138,61,.09)}
+
+/* ---------- generic ---------- */
+.section{margin-top:20px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.sec-h h2{font-size:16px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:9px}
+.sec-h h2:before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--acc),#ffcf8c)}
+.sec-h .note{font-size:11.5px;color:var(--dim)}
+.sec-h .right{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.panel{background:linear-gradient(155deg,var(--panel),var(--panel2));border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow);padding:18px}
+.grid{display:grid;gap:16px}
+
+/* ---------- kpi ---------- */
+.kpis{grid-template-columns:repeat(6,1fr)}
+.kpi{position:relative;overflow:hidden;padding:16px 16px 15px}
+.kpi:after{content:"";position:absolute;right:-24px;top:-24px;width:92px;height:92px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,138,61,.11),transparent 70%)}
+.kpi .lab{font-size:11.5px;color:var(--muted);letter-spacing:.6px;display:flex;align-items:center;gap:6px}
+.kpi .dot{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.kpi .val{font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:7px;line-height:1.1}
+.kpi .val small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px;letter-spacing:0}
+.kpi .foot{font-size:11px;color:var(--dim);margin-top:7px;min-height:17px}
+.kpi .bar{height:4px;border-radius:3px;background:var(--line);margin-top:9px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--acc),#ffc27a)}
+.kpi.ok .val{color:var(--ok)} .kpi.ok .dot{background:var(--ok)}
+.kpi.cool .val{color:var(--acc2)} .kpi.cool .dot{background:var(--acc2)}
+.kpi.warn .val{color:var(--warn)} .kpi.warn .dot{background:var(--warn)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:20px;
+  border:1px solid;font-weight:700;letter-spacing:.2px}
+.badge.ok{color:var(--ok);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.09)}
+.badge.info{color:var(--acc2);border-color:rgba(76,201,240,.4);background:rgba(76,201,240,.09)}
+.badge.acc{color:var(--acc);border-color:rgba(255,138,61,.4);background:rgba(255,138,61,.09)}
+.badge.warn{color:var(--warn);border-color:rgba(255,200,87,.4);background:rgba(255,200,87,.09)}
+.badge.gray{color:var(--muted);border-color:var(--line2);background:var(--panel3)}
+
+/* ---------- timeline ---------- */
+.tl-wrap{position:relative;padding:6px 0 0}
+.tl-svg{width:100%;height:180px;display:block}
+.tl-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.tl-legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.node-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.node-card{border:1px solid var(--line);border-radius:10px;padding:13px 14px;background:var(--panel3);position:relative;overflow:hidden}
+.node-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
+.node-card.done:before{background:var(--ok)} .node-card.ahead:before{background:var(--acc)}
+.node-card.future:before{background:var(--acc2)}
+.node-card .n{font-size:11px;color:var(--dim);letter-spacing:1px}
+.node-card .t{font-size:15px;font-weight:800;margin:5px 0 8px}
+.node-card .row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-top:3px}
+.node-card .row b{color:var(--text);font-weight:700}
+.node-card .delta{margin-top:9px;font-size:11px;font-weight:700}
+
+/* ---------- process chain ---------- */
+.chain{display:flex;height:38px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:4px 0 12px}
+.chain div{position:relative;display:grid;place-items:center;font-size:11px;font-weight:700;color:#0b1016;
+  cursor:default;transition:.2s;min-width:0;overflow:hidden;white-space:nowrap}
+.chain div:hover{filter:brightness(1.2);flex-grow:2}
+.chain-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:14px}
+.proc-list{max-height:340px;overflow:auto;padding-right:6px}
+.proc-list::-webkit-scrollbar,.scroll::-webkit-scrollbar{width:6px;height:6px}
+.proc-list::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.prow{display:grid;grid-template-columns:26px 1fr 58px 90px;gap:9px;align-items:center;
+  padding:7px 8px;border-bottom:1px solid var(--line);font-size:12px;border-radius:5px}
+.prow:hover{background:var(--panel3)}
+.prow .idx{color:var(--dim);text-align:center;font-size:11px}
+.prow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .hr{text-align:right;color:var(--acc2);font-weight:700}
+.prow .mini{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.prow .mini i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ffc27a);border-radius:3px}
+.prow .rm{font-size:10.5px;color:var(--dim);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- tabs / controls ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tab{padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:var(--panel3);
+  color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;transition:.16s;white-space:nowrap}
+.tab:hover{color:var(--text);border-color:var(--line2)}
+.tab.on{background:linear-gradient(145deg,rgba(255,138,61,.18),rgba(255,138,61,.06));
+  border-color:var(--acc);color:var(--acc);font-weight:700}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=search],select{background:var(--panel3);border:1px solid var(--line);color:var(--text);
+  border-radius:7px;padding:7px 10px;font-size:12px;font-family:inherit;outline:none}
+input[type=search]:focus,select:focus{border-color:var(--acc2)}
+input[type=search]{width:190px}
+
+/* ---------- tables ---------- */
+.tbl-scroll{overflow:auto;max-height:470px;border-radius:8px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12.3px}
+th{background:var(--panel3);color:var(--muted);font-weight:700;text-align:left;padding:9px 10px;
+  position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line2);white-space:nowrap;font-size:11.5px;letter-spacing:.3px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:rgba(76,201,240,.055)}
+tbody tr:last-child td{border-bottom:none}
+td.seq{color:var(--dim);width:34px;text-align:center;font-family:Consolas,monospace}
+td.who{white-space:nowrap;color:var(--acc2)}
+td.unit{white-space:nowrap}
+.unit-tag{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--panel3);border:1px solid var(--line2);color:var(--muted)}
+td.work{min-width:280px;line-height:1.5}
+.st{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:4px;margin-right:6px;font-weight:700;white-space:nowrap;vertical-align:1px}
+.st.done{color:var(--ok);background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.3)}
+.st.prog{color:var(--acc2);background:rgba(76,201,240,.12);border:1px solid rgba(76,201,240,.3)}
+.st.delay{color:var(--danger);background:rgba(255,93,93,.12);border:1px solid rgba(255,93,93,.3)}
+.st.doing{color:var(--warn);background:rgba(255,200,87,.12);border:1px solid rgba(255,200,87,.3)}
+.st.plan{color:var(--muted);background:var(--panel3);border:1px solid var(--line2)}
+
+/* ---------- list ---------- */
+.lst{list-style:none;max-height:300px;overflow:auto;padding-right:4px}
+.lst li{padding:8px 9px;border-bottom:1px solid var(--line);font-size:12px;display:flex;gap:9px;line-height:1.5}
+.lst li:hover{background:var(--panel3);border-radius:6px}
+.lst li .num{color:var(--acc);font-weight:800;font-family:Consolas,monospace;flex:0 0 18px}
+.lst li .tx{flex:1}
+.lst li .u{color:var(--dim);font-size:11px;white-space:nowrap}
+.haz li .tx{color:var(--text)}
+.haz .mk{font-weight:800;color:var(--warn)}
+.haz .mk.tri{color:var(--acc2)}
+.hint{font-size:11px;color:var(--dim);margin-top:9px;line-height:1.6}
+
+/* ---------- bars / charts ---------- */
+.hbar{display:grid;grid-template-columns:96px 1fr 42px;gap:9px;align-items:center;font-size:12px;margin-bottom:9px}
+.hbar .nm{color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .track{height:11px;background:var(--line);border-radius:4px;overflow:hidden}
+.hbar .track i{display:block;height:100%;border-radius:4px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.hbar .v{text-align:right;font-weight:700;color:var(--text)}
+.chart-svg{width:100%;height:230px;display:block}
+.axis{font-size:10.5px;fill:var(--dim)}
+.gridline{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.tl-svg .t-name{fill:var(--text)} .tl-svg .t-sub{fill:var(--muted)} .tl-svg .t-foot{fill:var(--dim)}
+
+/* ---------- basic mgmt ---------- */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stage{border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--panel3);position:relative}
+.stage .s-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.stage .s-t{font-weight:800;font-size:14px}
+.stage .s-d{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.stage.active{border-color:rgba(255,138,61,.55);background:linear-gradient(150deg,rgba(255,138,61,.09),var(--panel3))}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:11.5px;padding:5px 10px;border-radius:6px;background:var(--panel3);border:1px solid var(--line);color:var(--muted)}
+.chip b{color:var(--acc2);margin-right:5px;font-family:Consolas,monospace}
+.matrix td{font-size:11.8px}
+.matrix .zone{min-width:230px}
+.matrix .ppl{color:var(--acc2);white-space:nowrap}
+.matrix .cop{color:var(--muted);font-size:11.5px}
+
+/* ---------- misc ---------- */
+.notes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.note-item{display:flex;gap:10px;font-size:11.8px;color:var(--muted);line-height:1.7;
+  padding:10px 12px;background:var(--panel3);border-radius:8px;border-left:2px solid var(--line2)}
+.note-item b{color:var(--acc);font-family:Consolas,monospace;flex:0 0 auto}
+footer{margin-top:26px;border-top:1px solid var(--line);padding-top:16px;display:flex;
+  justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:11.5px}
+footer b{color:var(--muted)}
+.split{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.split3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.tagline{font-size:11px;color:var(--dim);margin-top:8px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{text-align:center;color:var(--dim);padding:30px;font-size:12.5px}
+@media(max-width:1300px){.kpis{grid-template-columns:repeat(3,1fr)}.node-cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1000px){.split,.split3{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.kpis,.node-cards,.stages,.notes{grid-template-columns:1fr}.hd h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="hd">
+    <div class="logo">83</div>
+    <div>
+      <h1>2#转炉炉修 <span>指挥看板</span></h1>
+      <div class="sub">炼钢厂2#转炉炉修——第83次炉修 · 炼钢厂一炼钢工场 · 24小时连续作业</div>
+    </div>
+    <div class="hd-meta">
+      <div class="mtag">总指挥<b>秦志明</b></div>
+      <div class="mtag">现场指挥<b>周冲 / 曹澳飞</b></div>
+      <div class="mtag acc">数据截止<b>2026.12.17（第6天）</b></div>
+      <div class="mtag mono" id="clock">--:--:--</div>
+      <button class="btn" id="themeBtn" title="切换深浅色">☀ 日间</button>
+      <button class="btn" id="printBtn" title="打印 / 导出 PDF">⎙ 打印</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ KPI ============ -->
+<div class="section grid kpis" id="kpis"></div>
+
+<!-- ============ 关键节点 ============ -->
+<div class="section">
+  <div class="sec-h"><h2>关键节点 · 计划 vs 实绩</h2>
+    <span class="note">口径来源：各期日报「关键节点」栏；提前量为日报载明的实绩 / 预计值</span>
+    <span class="right">计划基线：2#炉炉修计划（261210).xls</span></div>
+  <div class="panel">
+    <div class="tl-wrap"><svg class="tl-svg" id="tlSvg" viewBox="0 0 1400 180" preserveAspectRatio="none"></svg></div>
+    <div class="tl-legend">
+      <span><i style="background:#4cc9f0"></i>计划节点</span>
+      <span><i style="background:#3ddc97"></i>实绩达成</span>
+      <span><i style="background:#ff8a3d"></i>提前 / 预计提前</span>
+      <span><i style="background:#5d7089"></i>剩余工期</span>
+      <span style="margin-left:auto;color:var(--dim)">当前进度基准：2026.12.17（第6天）</span>
+    </div>
+    <div class="hint">出塔预计取自 12/17 日报「明日工作」：炉衬砖砌筑（计划 17 日 24:00 出塔），较计划 12/18 16:00 提前约 16 小时；该值为日报预判，非最终实绩。</div>
+    <div class="node-cards" id="nodeCards"></div>
+  </div>
+</div>
+
+<!-- ============ 主控工序链 ============ -->
+<div class="section">
+  <div class="sec-h"><h2>主控项目施工综合进度表</h2>
+    <span class="note">13 项主控工序 · 累计 <b class="mono" style="color:var(--acc)">204</b> 小时 · 条宽按工时占比</span>
+    <span class="right">备注列含配合单位 / 安全事项</span></div>
+  <div class="grid split">
+    <div class="panel">
+      <div class="chain" id="chain"></div>
+      <div class="chain-labels"><span>0 h · 计划停炉（12/10 12:00）</span><span>102 h</span><span>204 h · 19日（24:00）</span></div>
+      <div class="proc-list scroll" id="procList"></div>
+      <div class="hint">说明：计划表以 12/10 12:00 停炉为第0天，日报以 12/11 12:15 停炉为第零天，两者口径相差约 1 天；此处工序链按计划表原始累计工时呈现，实绩节点以日报口径单独标注。</div>
+    </div>
+    <div class="panel">
+      <div class="sec-h" style="margin-bottom:10px"><h2 style="font-size:14px">每日工况趋势</h2>
+        <span class="right" id="trendHint"></span></div>
+      <div class="ctrl" style="margin-bottom:8px">
+        <button class="btn on" data-metric="temp">气温 ℃</button>
+        <button class="btn" data-metric="work">工作项</button>
+        <button class="btn" data-metric="hazard">高危项</button>
+      </div>
+      <svg class="chart-svg" id="trendSvg" viewBox="0 0 620 230" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="pill-row" id="wxPills"></div>
+      <div class="hint">最低气温 12/16 探底 1℃，12/17 回升至 2℃、天气转晴；与各期日报「冬季气温较低，各单位做好保暖保障」提示对应。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 当日作业 ============ -->
+<div class="section">
+  <div class="sec-h"><h2>每日作业与高危管控</h2>
+    <span class="note">共 9 期日报（第0天 ~ 第6天）；早报为计划口径，晚报为进度口径</span>
+    <span class="right" id="dayMeta"></span></div>
+  <div class="panel" style="margin-bottom:16px">
+    <div class="tabs" id="dayTabs"></div>
+  </div>
+  <div class="grid split">
+    <div class="panel">
+      <div class="ctrl" style="margin-bottom:12px;justify-content:space-between">
+        <div style="font-weight:800;font-size:14px" id="todayTitle">今日工作</div>
+        <div class="ctrl">
+          <span class="badge gray" id="todayCount">0 项</span>
+          <select id="unitFilter"><option value="">全部施工单位</option></select>
+          <input type="search" id="searchBox" placeholder="搜索工作内容 / 责任者…">
+        </div>
+      </div>
+      <div class="tbl-scroll"><table id="workTable">
+        <thead><tr><th>序</th><th>工作内容（含原始进度注记）</th><th>责任者</th><th>施工单位</th><th>施工负责人</th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="pill-row" id="statPills"></div>
+    </div>
+    <div class="grid" style="gap:16px;align-content:start">
+      <div class="panel">
+        <div class="sec-h" style="margin-bottom:9px"><h2 style="font-size:14px">明日工作计划</h2><span class="badge info" id="tmCount">0 项</span></div>
+        <ul class="lst" id="tmList"></ul>
+      </div>
+      <div class="panel">
+        <div class="sec-h" style="margin-bottom:9px"><h2 style="font-size:14px">高危项目 · 今日</h2><span class="badge warn" id="hzCount">0 项</span></div>
+        <ul class="lst haz" id="hzList"></ul>
+        <div class="hint">★ 一级高危 · ▲ 需重点监护。受限空间作业重点关注，高处作业做好防坠落措施，安全带严禁超期使用、高挂低用。</div>
+        <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:7px">高危项目 · 明日 <span class="badge gray" id="hznCount">0 项</span></div>
+          <ul class="lst haz" id="hznList" style="max-height:170px"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 单位负荷 / 责任者 / 安全 ============ -->
+<div class="section grid split3">
+  <div class="panel">
+    <div class="sec-h" style="margin-bottom:12px"><h2 style="font-size:14px">施工单位任务负荷</h2><span class="right">按当期「今日工作」统计</span></div>
+    <div id="unitBars"></div>
+  </div>
+  <div class="panel">
+    <div class="sec-h" style="margin-bottom:12px"><h2 style="font-size:14px">责任者任务分布</h2><span class="right">点检 / 项目负责人</span></div>
+    <div id="ownerBars"></div>
+  </div>
+  <div class="panel">
+    <div class="sec-h" style="margin-bottom:12px"><h2 style="font-size:14px">高危项目数量走势</h2><span class="right">按日报期次</span></div>
+    <svg class="chart-svg" id="hzSvg" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="hint">第2天（12/13）炉体罩更换、OG 冲洗、受限空间集中，高危项达到峰值 8 项；第3天起回落至 3~4 项，12/17 日报仅列「明日」高危栏、今日栏空缺（记为 0）。</div>
+  </div>
+</div>
+
+<!-- ============ 基础管理 ============ -->
+<div class="section">
+  <div class="sec-h"><h2>炉修期间基础管理工作推进</h2>
+    <span class="note">一转炉设备作业区 · 2026.12.11 策划 · 10 个区域 / 7 项标准 / 3 个阶段</span></div>
+  <div class="panel">
+    <div class="stages" id="stages"></div>
+    <div class="sec-h" style="margin:6px 0 10px"><h2 style="font-size:14px">推进重点与标准</h2></div>
+    <div class="chips" id="stdChips"></div>
+    <div class="sec-h" style="margin:20px 0 10px"><h2 style="font-size:14px">各区域责任人与配合单位</h2>
+      <span class="right">重点推进：日常难以进入检查、设备本体无法靠近的区域</span></div>
+    <div class="tbl-scroll" style="max-height:360px"><table class="matrix" id="matrixTable">
+      <thead><tr><th>序</th><th>推进区域</th><th>责任点检</th><th>配合单位</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- ============ 安全事项 ============ -->
+<div class="section">
+  <div class="sec-h"><h2>安全与文明施工常设要求</h2><span class="note">各期日报「其他事项」栏固定四条</span>
+    <span class="right">质量进度：质量受控，主控节点受控</span></div>
+  <div class="panel"><div class="notes" id="notes"></div></div>
+</div>
+
+<footer>
+  <div>数据来源：<b>2#炉炉修计划（261210).xls</b> · <b>9 期炉修日报</b> · <b>一炼钢工场2#转炉炉修基础管理工作推进.docx</b></div>
+  <div><b>宝钢炼钢厂2#转炉炉修工程指挥部</b> · 看板更新 2026.12.17 · 单文件离线可用</div>
+</footer>
+</div>
+
+<script>
+/* ==================== 数据 ==================== */
+const UNIT_COLOR = {
+  '中冶三分':'#4cc9f0','丹东播磨':'#ff8a3d','宝冶工安':'#a78bfa','南园':'#3ddc97',
+  '中冶环保':'#ffc857','电仪队':'#7dd3fc','宝武智维':'#ff5d5d','易乓乒':'#f472b6',
+  '中冶协力':'#94a3b8','宝驭':'#64748b','生产':'#5eead4'
+};
+const HZ = {
+  d0:['1#炉OG集尘水排水至明槽总管堵盲板','★1#炉本体底部复吹配管罩壳修理','★1#炉滑板挡渣油缸捉漏及更换'],
+  d1:['2#炉OG集尘水排水至明槽总管堵盲板','★2#炉本体底部复吹配管罩壳修理','★2#炉滑板挡渣油缸捉漏及更换'],
+  d1n:['★2#转炉本体炉体罩更换','★2#转炉本体炉口水箱更换','★2#炉副材投入N2密封喷咀检查','消音器内部冲洗','OG烟道喷淋塔、环缝高压冲洗'],
+  d2:['★2#转炉本体炉体罩更换','★2#转炉本体炉口水箱更换','▲2#炉OG系统冲洗配合清泥','▲2#炉OG烟道及相关管道高压冲洗','2#炉OG系统水管修理更换，开孔检查','★2#转炉本体炉体罩更换','★2#炉滑板挡渣油缸捉漏及更换','NO.2转炉裙罩升降油缸更换'],
+  d2n:['NO.2转炉裙罩升降油缸更换','★2#转炉本体炉口水箱更换','▲2#炉OG系统冲洗配合清泥','▲2#炉OG烟道及相关管道高压冲洗','2#炉OG系统水管修理更换，开孔检查','★2#转炉本体炉体罩更换','★2#炉滑板挡渣油缸捉漏及更换'],
+  d3:['▲2#炉OG系统冲洗配合清泥','▲2#炉OG烟道及相关管道高压冲洗','2#炉OG系统水管修理更换，开孔检查','NO.2转炉裙罩升降油缸更换'],
+  d3n:['▲2#炉OG系统冲洗配合清泥','▲2#炉OG烟道及相关管道高压冲洗','2#炉OG系统水管修理更换，开孔检查'],
+  d4:['★2#炉消音器内消音板抽出清理，煤气回收系统各人孔打开关闭','2#炉OG烟道各人孔开闭、烟道清扫','★2#炉炉体进水软管更换'],
+  d5n:['★2#炉消音器内消音板抽出清理，煤气回收系统各人孔打开关闭','2#炉OG烟道各人孔开闭、烟道清扫']
+};
+const DAYS = [
+{id:'d0',date:'12/11',day:0,label:'第0天',tab:'12/11 第0天',title:'12月11日',wx:'晴',lo:7,hi:12,
+ today:[
+ [1,'烊炉、倒渣（已完成）','顾军伟','丹东播磨','史玉明'],
+ [2,'烧炉口、拆炉口（已完成）','顾军伟','丹东播磨','史玉明'],
+ [3,'滑板油缸拆除、基板连接板拆除（已完成 18:00）','张禹','中冶三分','邹中洪'],
+ [4,'拆炉、清砖（预计 20:00 开始拆炉）','顾军伟','丹东播磨','史玉明'],
+ [5,'氧、付枪移位（已完成）','蔡威','中冶三分','邹中洪'],
+ [6,'上烟罩移位、封盖（已开工，计划 24:00 完工）','金翔波','中冶三分','邹中洪'],
+ [8,'1#炉OG集尘水排水至明槽总管堵盲板（已完成）','汪栋','中冶三分','邹中洪'],
+ [9,'1#炉OG系统开人孔，膨胀节拆除（预计 20:00 完工）','汪栋','中冶三分','邹中洪'],
+ [10,'群罩液压站同步马达拆除（已完成）','蒋永志','中冶三分','邹中洪']],
+ tomorrow:[
+ [1,'拆炉、清砖（预计12日6:00结束清砖）','丹东播磨'],[2,'复吹底部罩壳拆除（预计6:00开始，9:00结束）','中冶三分'],
+ [3,'炉体测定、止动块、风管修理（预计9:00开始）','中冶三分'],[4,'出钢口安装，底吹砌筑养护（预计20:00开始）','丹东播磨'],
+ [5,'OG烟道喷淋塔、环缝高压冲洗','南园'],[6,'消音器吊消音板，消音器内部冲洗','南园'],
+ [7,'8楼汽包安全阀更换','宝冶工安'],[8,'出钢口养护时间同步二次除尘烟罩清灰','中冶环保']],
+ hzT:HZ.d0,hzN:[]},
+
+{id:'d1am',date:'12/12',day:1,label:'第1天·早',tab:'12/12 早（第1天）',title:'12月12日 早',wx:'阴',lo:9,hi:11,
+ today:[
+ [1,'拆炉、清砖（12日6:30结束清砖）','顾军伟','丹东播磨','史玉明'],
+ [2,'复吹底部罩壳拆除（7:00开始，11:00结束）','张禹','中冶三分','邹中洪'],
+ [3,'炉体测定、止动块、风管修理（9:00开始，预计20:00结束）','蔡威','中冶三分','邹中洪'],
+ [4,'出钢口安装，底吹砌筑养护（计划20:00开始，13日6:00结束）','顾军伟','丹东播磨','史玉明'],
+ [5,'2#炉副原料系统检查，修理（非主控，今日结束）','陈捷','中冶三分','邹中洪'],
+ [6,'OG烟道喷淋塔、环缝高压冲洗（今日主要工作：环缝冲洗、6-7楼喷嘴冲洗）','汪栋','南园','沈 斌'],
+ [7,'消音器吊消音板，消音器内部冲洗','汪栋','南园','沈 斌'],
+ [8,'8楼汽包安全阀更换（非主控）','金翔波','宝冶工安','崔 海'],
+ [9,'2#炉A枪更换（非主控）','蔡威','中冶三分','邹中洪'],
+ [10,'氧副枪限位修理（非主控）','俞涛','电仪队','李天仁'],
+ [11,'出钢口养护时间同步二次除尘烟罩清灰（20:00开始）','周武松','中冶环保','范耀辉']],
+ tomorrow:[
+ [1,'底吹砌筑养护（20:00开始，13日6:00结束）10H','丹东播磨'],[2,'出钢口养护时间同步二次除尘烟罩清灰','中冶环保'],
+ [3,'滑板挡渣机构安装，管道配装（13日6:00开始）','中冶三分'],[4,'上检修平台，裙罩升降油缸更换（13日12:00-18:00）','中冶三分'],
+ [5,'炉口水箱更换','中冶三分'],[6,'OG烟道喷淋塔、环缝高压冲洗','南园'],
+ [7,'消音器吊消音板，消音器内部冲洗','南园'],[8,'8楼汽包安全阀更换','宝冶工安']],
+ hzT:HZ.d1,hzN:HZ.d1n},
+
+{id:'d1pm',date:'12/12',day:1,label:'第1天·晚',tab:'12/12 晚（第1天）',title:'12月12日 晚',wx:'阴',lo:9,hi:11,
+ today:[
+ [1,'拆炉、清砖（12日6:30结束清砖）','顾军伟','丹东播磨','史玉明'],
+ [2,'复吹底部罩壳拆除（7:00开始，11:00结束）','张禹','中冶三分','邹中洪'],
+ [3,'炉体测定、止动块、风管修理（已完成80%，预计20:00结束交出钢口安装）','蔡威','中冶三分','邹中洪'],
+ [4,'出钢口安装，底吹砌筑养护（计划20:00开始，13日6:00结束）','顾军伟','丹东播磨','史玉明'],
+ [5,'2#炉副原料系统检查，修理（已完成，非主控节点）','陈捷','中冶三分','邹中洪'],
+ [6,'OG烟道喷淋塔、环缝高压冲洗（环缝冲洗、6-7楼喷嘴冲洗进度25%）','汪栋','南园','沈 斌'],
+ [7,'消音器吊消音板（已完成）','汪栋','南园','沈 斌'],
+ [8,'消音器内部冲洗（进度30%）','汪栋','南园','沈 斌'],
+ [9,'8楼汽包安全阀更换（拆除已完成，送检完成后回装）','金翔波','宝冶工安','崔 海'],
+ [10,'2#炉A枪更换（非主控）','蔡威','中冶三分','邹中洪'],
+ [11,'副枪平台气缸更换，小车加油','蔡威','中冶三分','邹中洪'],
+ [12,'2#炉锅炉汽包补水电动阀更换','陆万钧','电仪队','李天仁'],
+ [13,'红外烟气分析仪过滤器更换','陆万钧','电仪队','李天仁'],
+ [14,'Po导压管更换，疏通 / 出钢口养护时间同步二次除尘烟罩清灰（20:00开始）','陆万钧 / 周武松','电仪队 / 中冶环保','李天仁 / 范耀辉']],
+ tomorrow:[
+ [1,'底吹砌筑养护（20:00开始，13日6:00结束）10H','丹东播磨'],[2,'出钢口养护时间同步二次除尘烟罩清灰','中冶环保'],
+ [3,'滑板挡渣机构安装，管道配装（预计13日6:00开始10:00结束）','中冶三分'],
+ [4,'炉体罩更换，龙骨加固（预计13日10:00-20:00共10H）','中冶三分'],
+ [5,'拖圈护板加固（预计13日20:00-22:00共2H）','中冶三分'],
+ [6,'上检修平台，裙罩升降油缸更换（计划13日22:00上平台）','中冶三分'],
+ [7,'OG烟道喷淋塔、环缝高压冲洗','南园'],[8,'消音板冲洗，消音器内部冲洗、清泥','南园']],
+ hzT:HZ.d1,hzN:HZ.d1n},
+
+{id:'d2am',date:'12/13',day:2,label:'第2天·早',tab:'12/13 早（第2天）',title:'12月13日 早',wx:'雨',lo:8,hi:12,
+ today:[
+ [1,'底吹砌筑养护（已完成5:20结束）','顾军伟','丹东播磨','史玉明'],
+ [2,'出钢口养护时间同步二次除尘烟罩清灰','周武松','中冶环保','范耀辉'],
+ [3,'滑板挡渣机构安装，管道配装（已完成9:40结束）','张禹','中冶三分','邹中洪'],
+ [4,'炉体罩更换，龙骨加固（项目已开工，预计20:00完工共10H）','张禹','中冶三分','邹中洪'],
+ [5,'拖圈护板加固（预计20:00-22:00共2H）','张禹','中冶三分','邹中洪'],
+ [6,'上检修平台，裙罩升降油缸更换（预计22:00上平台）','蒋永志','中冶三分','邹中洪'],
+ [7,'OG烟道喷淋塔、环缝高压冲洗（今日计划：环缝冲洗、5-6楼喷嘴冲洗）','汪栋','南园','沈 斌'],
+ [8,'消音器消音板冲洗，消音器内部冲洗（今日计划：完成消音板冲洗、内部积泥清理）','汪栋','南园','沈 斌'],
+ [9,'出钢口养护时间同步二次除尘烟罩清灰（已完工）','周武松','中冶环保','范耀辉'],
+ [10,'副原料溜管焊补，料仓防尘罩气缸更换','陈捷','中冶三分','邹中洪'],
+ [11,'副原料料位计更换','陆万钧','电仪队','李天仁']],
+ tomorrow:[
+ [1,'上检修平台，裙罩升降油缸更换（预计14日10:00结束）','中冶三分'],
+ [2,'进塔，炉衬砖砌筑（预计14日10:00具备进塔条件）','丹东播磨'],
+ [3,'炉体冷却水管、阀门更换等（进塔后同步）','中冶三分'],
+ [4,'炉下渣坑护板安装及打灰养护（进塔后同步）','宝武智维'],
+ [5,'8楼汽包安全阀更换（计划回装）','宝冶工安'],
+ [6,'OG烟道喷淋塔、环缝高压冲洗','南园'],
+ [7,'消音器吊消音板回装，消音器内部冲洗','南园'],
+ [8,'移动烟罩通水打压捉漏，排水做金属喷涂','宝冶工安'],
+ [9,'炉口水箱护板修理（进塔后同步）','中冶三分']],
+ hzT:HZ.d2,hzN:HZ.d2n},
+
+{id:'d2pm',date:'12/13',day:2,label:'第2天·晚',tab:'12/13 晚（第2天）',title:'12月13日 晚',wx:'雨',lo:8,hi:12,
+ today:[
+ [1,'底吹砌筑养护（已完成5:20结束）','顾军伟','丹东播磨','史玉明'],
+ [2,'出钢口养护时间同步二次除尘烟罩清灰（已完工）','周武松','中冶环保','范耀辉'],
+ [3,'滑板挡渣机构安装，管道配装（已完成9:40结束）','张禹','中冶三分','邹中洪'],
+ [4,'炉体罩更换，龙骨加固（项目已开工、目前拆除工作已完成，因45T行车10:00开始故障暂未恢复，目前结束时间待定，行车恢复后还需4H）','张禹','中冶三分','邹中洪'],
+ [5,'拖圈护板加固（按计划顺延）','张禹','中冶三分','邹中洪'],
+ [6,'上检修平台，裙罩升降油缸更换（按计划顺延）','蒋永志','中冶三分','邹中洪'],
+ [7,'OG烟道喷淋塔、环缝高压冲洗（今日完成：环缝冲洗、5-6楼喷嘴冲洗进度50%）','汪栋','南园','沈 斌'],
+ [8,'消音器消音板冲洗，消音器内部冲洗（今日完成：完成消音板冲洗、内部积泥清理）','汪栋','南园','沈 斌'],
+ [9,'出钢口养护时间同步二次除尘烟罩清灰（已完工）','周武松','中冶环保','范耀辉'],
+ [10,'副原料溜管焊补，料仓防尘罩气缸更换（已完工）','陈捷','中冶三分','邹中洪'],
+ [11,'副原料料位计更换（已完工）','陆万钧','电仪队','李天仁']],
+ tomorrow:[
+ [1,'上检修平台，裙罩升降油缸更换（按计划顺延）','中冶三分'],
+ [2,'进塔，炉衬砖砌筑（按计划顺延）','丹东播磨'],
+ [3,'炉体冷却水管、阀门更换等（进塔后同步）','中冶三分'],
+ [4,'炉下渣坑护板安装及打灰养护（进塔后同步）','宝武智维'],
+ [5,'8楼汽包安全阀更换（计划回装）','宝冶工安'],
+ [6,'OG烟道喷淋塔、环缝高压冲洗','南园'],
+ [7,'消音器吊消音板回装，消音器内部冲洗','南园'],
+ [8,'移动烟罩通水打压捉漏，排水做金属喷涂','宝冶工安'],
+ [9,'炉口水箱护板修理（进塔后同步）','中冶三分']],
+ hzT:HZ.d2,hzN:HZ.d2n},
+
+{id:'d3',date:'12/14',day:3,label:'第3天',tab:'12/14（第3天）',title:'12月14日',wx:'雨',lo:5,hi:8,
+ today:[
+ [1,'炉体罩更换，龙骨加固（4:00完成，受45T行车故障影响，较计划延后6H）','张禹','中冶三分','邹中洪'],
+ [2,'拖圈护板加固（已完成）','张禹','中冶三分','邹中洪'],
+ [3,'上检修平台，裙罩升降油缸更换（9:00已完成，较计划完成时间提前4H）','蒋永志','中冶三分','邹中洪'],
+ [4,'进塔，炉衬砖砌筑 14日11:00（计划提前11小时）（日班计划永久层三层结束，炉底工作层1-6环）','顾军伟','丹东播磨','史玉明'],
+ [5,'炉身软管更换、三点球面螺栓检查（进塔后同步）','张禹','中冶三分','邹中洪'],
+ [6,'炉口水箱护板修理（进塔后同步）','张禹','中冶三分','邹中洪'],
+ [7,'2T系、4T系皮带维护、加油（非主控节点，今日完工）','张禹','中冶三分','邹中洪'],
+ [8,'OG烟道喷淋塔、环缝高压冲洗（今日计划：完成环缝冲洗、4-5楼网格板冲洗）','汪栋','南园','沈 斌'],
+ [9,'消音器消音板冲洗，消音器内部冲洗（今日完成：完成消音板冲洗、内部积泥清理）','汪栋','南园','沈 斌'],
+ [10,'移动烟罩通水打压捉漏（非主控节点，今日完工）','金翔波','宝冶工安','崔 海'],
+ [11,'8楼汽包安全阀更换（计划回装）','金翔波','宝冶工安','崔 海'],
+ [12,'炉下渣坑护板安装及打灰养护（进塔后同步）','徐鹏','宝武智维','徐鹏'],
+ [13,'维工：转炉试样快速分析系统','蔡辉','中冶三分','李天仁']],
+ tomorrow:[
+ [1,'炉衬砖砌筑（夜班计划：永久层加工、风口加工和炉底工作层16环结束）','丹东播磨'],
+ [2,'狗窝修理及喷涂','中冶三分'],[3,'氧付枪抱闸检查清理','中冶三分'],
+ [4,'炉体罩加固，止动块检查，三点球面螺栓检查','中冶三分'],
+ [5,'炉下渣坑护板安装及打灰养护（进塔后同步）','宝武智维'],
+ [6,'消音板回装','中冶三分'],[7,'倾动设备及周边见本色','中冶三分'],
+ [8,'环缝加油','中冶三分'],[9,'维工：转炉试样快速分析系统','中冶三分']],
+ hzT:HZ.d3,hzN:HZ.d3n},
+
+{id:'d4',date:'12/15',day:4,label:'第4天',tab:'12/15（第4天）',title:'12月15日',wx:'雨',lo:3,hi:8,
+ today:[
+ [1,'炉衬砖砌筑（夜班实际砌筑炉底工作层19环结束、今天早班计划炉底工作层31环，今晚夜班计划炉底工作层34结束，炉身工作层20段结束）','顾军伟','丹东播磨','史玉明'],
+ [2,'2#炉钢包台车顶棚更换（非主控节点，今天完成）','施海平','中冶三分','邹中洪'],
+ [3,'OG烟道喷淋塔、环缝高压冲洗（冲洗工作已完成，工完场清工作）','汪栋','南园','沈 斌'],
+ [4,'倾动扭力杆检查，螺栓紧固（非主控节点，今日完工）','蔡威','中冶三分','邹中洪'],
+ [5,'炉口水箱护板修理（非主控节点，今日完工）','张禹','中冶三分','邹中洪'],
+ [6,'炉体罩加固，止动块检查，三点球面螺栓检查（非主控节点，今日完工）','张禹','中冶三分','邹中洪'],
+ [7,'移动烟罩金属喷涂（非主控节点，今天开始）','金翔波','易乓乒','于广伟'],
+ [8,'消音板回装、人孔关闭（非主控节点，今日完工）','汪栋','中冶三分','邹中洪'],
+ [9,'炉下渣坑直护板修理（已完成）','徐鹏','宝武智维','徐鹏'],
+ [10,'移动烟罩通水打压捉漏（非主控节点，今日完工）','金翔波','宝冶工安','崔 海'],
+ [11,'8楼汽包安全阀更换（计划回装）','金翔波','宝冶工安','崔 海'],
+ [12,'维工：转炉试样快速分析系统','蔡辉','中冶三分','李天仁']],
+ tomorrow:[
+ [1,'炉衬砖砌筑','丹东播磨'],[2,'炉下F板，斜护板修理（晚9:00开始）','宝武智维'],
+ [3,'环缝液压站、群罩液压站清理','中冶三分'],[4,'炉体通水捉漏','中冶三分'],
+ [5,'狗窝修理及喷涂','中冶三分'],[6,'OG系统人孔关闭、膨胀节安装','中冶三分'],
+ [7,'维工：转炉试样快速分析系统','中冶三分']],
+ hzT:HZ.d4,hzN:HZ.d4},
+
+{id:'d5',date:'12/16',day:5,label:'第5天',tab:'12/16（第5天）',title:'12月16日',wx:'雨',lo:1,hi:4,
+ today:[
+ [1,'炉衬砖砌筑（夜班实际炉身工作层20段结束，早班计划砌筑炉身工作层21-31段。夜班计划砌筑炉身工作层32-41段，下出钢口加工，筋板焊接）','顾军伟','丹东播磨','史玉明'],
+ [2,'2#炉钢包台车电气安装、卷盘安装（非主控节点，今天完成）','蔡辉','中冶三分','李天仁'],
+ [3,'OG烟道喷淋塔、环缝高压冲洗人孔关闭（非主控节点，今天完成）','汪栋','中冶三分','邹中洪'],
+ [4,'炉下F板，斜护板修理（晚9:00开始）','徐鹏','宝武智维','徐鹏'],
+ [5,'炉体通水捉漏','张禹','中冶三分','邹中洪'],
+ [6,'狗窝修理及喷涂（晚17:30开始）','金翔波','中冶三分','邹中洪'],
+ [7,'移动烟罩金属喷涂（昨日已开始，今日完工）','金翔波','易乓乒','于广伟'],
+ [8,'消音板回装、人孔关闭（非主控节点，今日完工）','汪栋','中冶三分','邹中洪'],
+ [9,'8楼汽包安全阀更换（计划回装，今日完工）','金翔波','宝冶工安','崔 海'],
+ [10,'2#炉副原料夹套更换（非主控节点，今天完成）','金翔波','中冶三分','邹中洪'],
+ [11,'维工：转炉试样快速分析系统','蔡辉','中冶三分','李天仁']],
+ tomorrow:[
+ [1,'炉衬砖砌筑（预计17日24:00出塔）','丹东播磨'],
+ [2,'炉下F板，斜护板修理（明早结束）','宝武智维'],
+ [3,'环缝液压站、群罩液压站清理','中冶三分'],
+ [4,'下检修平台（准备）','中冶三分'],
+ [5,'上烟罩对中、调整复位（准备）','中冶三分'],
+ [6,'2#炉群罩焊补','宝冶工安'],
+ [7,'OG系统人孔关闭、膨胀节安装','中冶三分'],
+ [8,'维工：转炉试样快速分析系统','中冶三分']],
+ hzT:HZ.d4,hzN:HZ.d5n,
+ note:'源文件表头误写「第四天（2026.12.16）」，看板按文件名与序列校正为第5天。',noteLabel:'表头笔误已校正'},
+
+{id:'d6',date:'12/17',day:6,label:'第6天',tab:'12/17（第6天）',title:'12月17日',wx:'晴',lo:2,hi:8,
+ today:[
+ [1,'炉衬砖砌筑（夜班实际炉身工作层45段结束，早班计划炉帽工作层46-58段，清炉底，拆外圈平台。夜班计划砌筑炉帽工作层59-62段，炉口大砖砌筑，出塔）','顾军伟','丹东播磨','史玉明'],
+ [2,'炉衬砖砌筑（早班计划39-50段，加工出钢口上垫砖、夜班砌筑51-64段）','顾军伟','丹东播磨','史玉明'],
+ [3,'炉下F板，斜护板修理（夜班已完成）','徐鹏','宝武智维','徐鹏'],
+ [4,'群罩液压站同步马达回装（非主控节点，今天完成）','蒋永志','中冶三分','邹中洪'],
+ [5,'移动烟罩金属喷涂（夜班已完成）','金翔波','易乓乒','于广伟'],
+ [6,'2#炉氧副枪抱闸调整（非主控节点，今天完成）','施海平','中冶三分','邹中洪'],
+ [7,'倾动区域设备见本色工作（非主控节点，今天完成）','蔡威','中冶三分','邹中洪']],
+ tomorrow:[
+ [1,'炉衬砖砌筑（计划17日24:00出塔）','丹东播磨'],
+ [2,'下检修平台','中冶三分'],
+ [3,'上烟罩对中、调整复位','中冶三分'],
+ [4,'氧、付枪复位、对中','中冶三分'],
+ [5,'复吹底部罩壳安装','中冶三分'],
+ [6,'通水、顺序、安保试验','中冶三分'],
+ [7,'烘炉、开炉','中冶三分']],
+ hzT:[],hzN:HZ.d5n,
+ note:'本期日报仅列「高危项目·明日」栏、未列今日栏，故今日高危项记为 0；夜班出塔及烘炉、开炉已列入明日计划。',noteLabel:'高危栏目说明'}
+];
+
+const PROC = [
+ ['冷炉清渣、拆炉清砖',18,''],['复吹底部罩壳拆除',6,''],['炉体测定、止动块、风管修理',12,'挂安全网'],
+ ['炉体罩更换',18,''],['出钢口、底吹砌筑养护',10,'中冶协力'],['滑板挡渣机构安装，管道配装',6,''],
+ ['上检修平台，裙罩升降油缸更换',12,''],['炉口水箱更换',12,''],['进塔，炉衬砖砌筑',90,'中冶协力'],
+ ['下检修平台',2,''],['上烟罩对中、调整复位',8,'安全网拆除'],['通水、顺序、安保试验',6,''],['烘炉、开炉',4,'']
+];
+const NODES = [
+ {n:'NODE 01',t:'停炉',plan:'12月11日 12:15',act:'12月11日 12:15',delta:'按计划达成',cls:'done',day:0.02},
+ {n:'NODE 02',t:'进筑炉塔',plan:'12月14日 22:00',act:'12月14日 11:00',delta:'↑ 实绩提前 11 小时',cls:'ahead',day:3.46},
+ {n:'NODE 03',t:'出筑炉塔',plan:'12月18日 16:00',act:'预计 12月17日 24:00',delta:'↑ 预计提前 16 小时',cls:'ahead',day:7.0},
+ {n:'NODE 04',t:'开炉',plan:'12月19日 12:00',act:'待执行',delta:'计划目标 · 主控节点受控',cls:'future',day:8.5}
+];
+const STAGES = [
+ {t:'全面自查',d:'12月11-14日',s:'各点检、协力单位全面自查、立行立改',st:'done'},
+ {t:'联合验证',d:'12月15-17日',s:'工场 + 作业区联合现场验证',st:'active'},
+ {t:'总结提升',d:'开炉后',s:'通报结果、固化机制、总结复盘',st:'future'}
+];
+const STANDARDS = ['设备见本色','跑冒滴漏','检修遗留物','OG系统绿色冲洗','检修作业现场标准化','现场备品备件标识','平台积灰情况'];
+const ZONES = [
+ ['2#炉1楼渣弄周边环境、包括水封罐周边','张禹 汪栋','中冶三分、中冶协力、宝驭'],
+ ['2#炉2楼楼后炉前平台与设备','张禹','中冶三分、中冶协力'],
+ ['2#炉倾动驱动侧设备、非驱动侧设备','蔡威','中冶三分、中冶协力'],
+ ['2#炉2楼滑板液压站、2#炉群罩液压站','张禹 蒋永志','中冶三分'],
+ ['2#炉3楼水封罐区域、及附属设备区域','汪栋','中冶三分、中冶协力、宝驭'],
+ ['2#炉3楼环缝液压站','蒋永志','中冶三分'],
+ ['2#炉3楼铁合金加料区域','张禹','中冶三分、中冶协力'],
+ ['2#炉4-6楼集尘水设备周边区域','汪栋','中冶三分、中冶协力、宝驭、南园'],
+ ['2#炉副枪平台及附属设备区域','蔡威','中冶三分、中冶协力'],
+ ['2#炉3-8楼锅炉系统及周边附属设备区域','金翔波','宝冶工安、中冶三分、中冶协力']
+];
+const NOTES = [
+ '炉修期间重点关注人机结合作业、有限空间以及检修手续及三方挂牌规范性，确保安全第一，作业区做好动态危险源辨识的固化工作。炉修期间严禁交叉作业，各单位做好沟通协同。',
+ '炉修期间文明施工，下机件及新品备件现场堆放整齐，完工做好5S工作，报废回收备件及时清理。绿色炉修工作维持，OG系统冲洗期间注意全程监护，确保无冲洗水溢出。',
+ '夜间施工各施工单位管理者做好带班，关注作业人员身体状况，冬季气温较低各单位做好相关保暖保障工作，协调好干涉项目，确保主控节点受控。',
+ '高危项目高危方案措施及监护落实到位，管理者严格执行高危项目检查，确保高危项目安全受控。'
+];
+let CUR = DAYS.length-1, METRIC='temp';
+/* ==================== 工具 ==================== */
+const $ = s => document.querySelector(s);
+const el = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function statusOf(t){
+  if(/顺延|故障|延后/.test(t)) return ['delay','顺延'];
+  if(/进度\s*\d+%|已完成\s*\d+%|完成\s*\d+%/.test(t)) return ['prog','进度'];
+  if(/已完成|已完工|今日完工|今日完成|今天完成|工完|结束清砖|结束）/.test(t)) return ['done','完成'];
+  if(/已开工|已开始|昨日已开始|开工|进行中/.test(t)) return ['doing','开工'];
+  if(/计划|预计|准备|同步|回装|开始|共\d+H/.test(t)) return ['plan','计划'];
+  return ['plan','在办'];
+}
+function color(u){ return UNIT_COLOR[u] || '#8a9bb0'; }
+function countBy(arr, keyFn){ const m={}; arr.forEach(r=>{const k=keyFn(r); if(k) m[k]=(m[k]||0)+1;}); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+
+/* ==================== KPI ==================== */
+function renderKPI(){
+  const d = DAYS[CUR], done = d.today.filter(r=>statusOf(r[1])[0]==='done').length;
+  const cards = [
+    {lab:'炉修日历进度',val:'第 6 天',small:'/ 计划 9 天',foot:'停炉 12/11 12:15 · 累计日报 9 期',bar:67,cls:''},
+    {lab:'关键节点',val:'2',small:'/ 4 已达成',foot:'停炉达成 · 进塔提前 11h · 出塔预计提前 16h',bar:50,cls:'ok'},
+    {lab:'当日作业项',val:d.today.length,small:'项',foot:`已完成 / 完工 ${done} 项 · 明日计划 ${d.tomorrow.length} 项`,bar:Math.round(done/d.today.length*100),cls:'cool'},
+    {lab:'当日高危项目',val:d.hzT.length,small:'项',foot:d.hzT.length?'★ 一级高危 + ▲ 重点监护':'本期日报未列今日高危栏',bar:Math.round(d.hzT.length/8*100),cls:'warn'},
+    {lab:'质量进度',val:'受控',small:'',foot:'质量受控，主控节点受控',bar:100,cls:'ok'},
+    {lab:'现场气温',val:`${d.lo}~${d.hi}`,small:'℃',foot:`${d.wx} · 冬季施工，保暖保障到位`,bar:Math.round((d.hi+2)/16*100),cls:'cool'}
+  ];
+  el('kpis').innerHTML = cards.map(c=>`
+    <div class="panel kpi ${c.cls}"><div class="lab"><i class="dot"></i>${c.lab}</div>
+    <div class="val mono">${c.val}<small>${c.small}</small></div>
+    <div class="foot">${c.foot}</div><div class="bar"><i style="width:${c.bar}%"></i></div></div>`).join('');
+}
+
+/* ==================== 关键节点时间轴 ==================== */
+const TL = [
+  {name:'停炉',plan:'12/11 12:15',act:'12/11 12:15',p:0.51,a:0.51,cls:'done',delta:'按计划达成'},
+  {name:'进筑炉塔',plan:'12/14 22:00',act:'实绩 12/14 11:00',p:3.92,a:3.46,cls:'ahead',delta:'提前 11 小时'},
+  {name:'出筑炉塔',plan:'12/18 16:00',act:'预计 12/17 24:00',p:7.67,a:7.00,cls:'ahead',delta:'预计提前 16 小时'},
+  {name:'开炉',plan:'12/19 12:00',act:'待执行',p:8.50,a:null,cls:'future',delta:'计划目标'}
+];
+function renderTimeline(){
+  const svg = el('tlSvg'), W = Math.max(900, svg.clientWidth||1400);
+  svg.setAttribute('viewBox',`0 0 ${W} 180`); svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  const x = d => 60 + (d/9)*(W-110), y=90;
+  let s = '';
+  for(let i=0;i<=9;i++){
+    const xx=x(i);
+    s += `<line class="gridline" x1="${xx}" y1="20" x2="${xx}" y2="108"/>`;
+    s += `<text class="axis" x="${xx}" y="150" text-anchor="middle">12/${11+i}</text>`;
+  }
+  s += `<line x1="${x(0)}" y1="${y}" x2="${x(6)}" y2="${y}" stroke="#3ddc97" stroke-width="4" opacity=".85" stroke-linecap="round"/>`;
+  s += `<line x1="${x(6)}" y1="${y}" x2="${x(9)}" y2="${y}" stroke="#5d7089" stroke-width="3" stroke-dasharray="7 6" opacity=".8"/>`;
+  s += `<line x1="${x(6)}" y1="14" x2="${x(6)}" y2="132" stroke="#ff8a3d" stroke-width="1.5" stroke-dasharray="4 4" opacity=".9"/>`;
+  s += `<text x="${x(6)}" y="12" text-anchor="middle" font-size="11" fill="#ff8a3d" font-weight="700">▼ 当前 12/17（第6天）</text>`;
+  TL.forEach((n,i)=>{
+    const col = n.cls==='done'?'#3ddc97':n.cls==='ahead'?'#ff8a3d':'#4cc9f0';
+    s += `<line x1="${x(n.p)}" y1="${y-30}" x2="${x(n.p)}" y2="${y+18}" stroke="${col}" stroke-width="1" opacity=".28"/>`;
+    s += `<circle cx="${x(n.p)}" cy="${y}" r="8" fill="#111a24" stroke="#4cc9f0" stroke-width="3"/>`;
+    if(n.a!==null){
+      s += `<line x1="${x(n.a)}" y1="${y-16}" x2="${x(n.p)}" y2="${y-16}" stroke="${col}" stroke-width="2" opacity=".9"/>`;
+      s += `<line x1="${x(n.a)}" y1="${y-16}" x2="${x(n.a)}" y2="${y-6}" stroke="${col}" stroke-width="1" opacity=".6"/>`;
+      s += `<circle cx="${x(n.a)}" cy="${y-16}" r="6" fill="${col}"/>`;
+    }
+    const anchor = i===3?'end':i===0?'start':'middle';
+    const dx = i===3?-10:i===0?10:0;
+    const dy = i===2?-24:0;
+    s += `<text x="${x(n.p)+dx}" y="${40+dy}" text-anchor="${anchor}" class="t-name" font-size="13" font-weight="800">${n.name}</text>`;
+    s += `<text x="${x(n.p)+dx}" y="${56+dy}" text-anchor="${anchor}" class="t-sub" font-size="11">计划 ${n.plan}</text>`;
+    s += `<text x="${x(n.p)+dx}" y="${y+30}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="${col}">${n.act}</text>`;
+  });
+  svg.innerHTML = s;
+  el('nodeCards').innerHTML = NODES.map(n=>{
+    const c = n.cls==='done'?'var(--ok)':n.cls==='ahead'?'var(--acc)':'var(--acc2)';
+    const badge = n.cls==='done'?'<span class="badge ok">已达成</span>':n.cls==='ahead'?'<span class="badge acc">提前 / 预计</span>':'<span class="badge info">待执行</span>';
+    return `<div class="node-card ${n.cls}"><div class="n mono">${n.n}</div><div class="t">${n.t} ${badge}</div>
+      <div class="row"><span>计划目标</span><b class="mono">${n.plan}</b></div>
+      <div class="row"><span>实绩 / 预计</span><b class="mono">${n.act}</b></div>
+      <div class="delta" style="color:${c}">${n.delta}</div></div>`;
+  }).join('');
+}
+
+/* ==================== 工序链 ==================== */
+function renderChain(){
+  const total = PROC.reduce((a,b)=>a+b[1],0);
+  const pal = ['#ff8a3d','#ffa657','#ffc27a','#4cc9f0','#6fd3f5','#8adcf7','#a78bfa','#c4a7fb','#3ddc97','#6ee7b7','#ffc857','#ffd98a','#ff5d5d'];
+  el('chain').innerHTML = PROC.map((p,i)=>`<div style="flex:${p[1]};background:${pal[i]}" title="${esc(p[0])} · ${p[1]}h">${p[1]>=8?p[1]+'h':''}</div>`).join('');
+  el('procList').innerHTML = PROC.map((p,i)=>`
+    <div class="prow"><div class="idx mono">${String(i+1).padStart(2,'0')}</div>
+    <div class="nm" title="${esc(p[0])}">${esc(p[0])}</div>
+    <div class="hr mono">${p[1]} h</div><div class="mini"><i style="width:${p[1]/90*100}%"></i></div></div>`).join('')
+    + `<div class="prow" style="border-top:2px solid var(--line2);margin-top:6px"><div class="idx"></div>
+       <div class="nm" style="font-weight:800;color:var(--acc)">合计主控工时</div><div class="hr mono" style="color:var(--acc)">${total} h</div>
+       <div class="rm">≈ 8.5 天连续作业</div></div>`;
+}
+
+/* ==================== 趋势图 ==================== */
+const DAILY = [
+  {d:'12/11',wx:'晴',lo:7,hi:12,work:9,hz:3},
+  {d:'12/12',wx:'阴',lo:9,hi:11,work:14,hz:3},
+  {d:'12/13',wx:'雨',lo:8,hi:12,work:11,hz:8},
+  {d:'12/14',wx:'雨',lo:5,hi:8,work:13,hz:4},
+  {d:'12/15',wx:'雨',lo:3,hi:8,work:12,hz:3},
+  {d:'12/16',wx:'雨',lo:1,hi:4,work:11,hz:3},
+  {d:'12/17',wx:'晴',lo:2,hi:8,work:7,hz:0}
+];
+function renderTrend(){
+  const W=620,H=230,L=42,R=16,T=22,B=34, pw=W-L-R, ph=H-T-B;
+  const max = METRIC==='temp'?16:METRIC==='work'?16:10;
+  const yy = v => T+ph-(v/max)*ph;
+  const xx = i => L+pw/DAILY.length*(i+.5);
+  let s='';
+  for(let i=0;i<=4;i++){const v=max/4*i,y=yy(v);
+    s+=`<line class="gridline" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/>`;
+    s+=`<text class="axis" x="${L-8}" y="${y+3.5}" text-anchor="end">${Math.round(v)}</text>`;}
+  DAILY.forEach((d,i)=>s+=`<text class="axis" x="${xx(i)}" y="${H-12}" text-anchor="middle">${d.d}</text>`);
+  if(METRIC==='temp'){
+    const hi = DAILY.map((d,i)=>`${xx(i)},${yy(d.hi)}`).join(' ');
+    const lo = DAILY.map((d,i)=>`${xx(i)},${yy(d.lo)}`).reverse().join(' ');
+    s+=`<polygon points="${hi+' '+lo}" fill="rgba(76,201,240,.10)"/>`;
+    [['hi','#ff8a3d','最高'],['lo','#4cc9f0','最低']].forEach(([k,c,lab])=>{
+      const pts=DAILY.map((d,i)=>`${xx(i)},${yy(d[k])}`).join(' ');
+      s+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      DAILY.forEach((d,i)=>{s+=`<circle cx="${xx(i)}" cy="${yy(d[k])}" r="4" fill="#111a24" stroke="${c}" stroke-width="2"/>`;
+        s+=`<text x="${xx(i)}" y="${yy(d[k])-10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${c}">${d[k]}°</text>`;});
+      s+=`<text x="${W-R}" y="${T+8+(k==='hi'?0:14)}" text-anchor="end" font-size="10.5" fill="${c}">${lab}气温</text>`;
+    });
+  }else{
+    const k=METRIC, c=k==='work'?'#4cc9f0':'#ffc857', bw=Math.min(30,pw/DAILY.length*.48);
+    DAILY.forEach((d,i)=>{const h=ph-(yy(d[k])-T);
+      s+=`<rect x="${xx(i)-bw/2}" y="${yy(d[k])}" width="${bw}" height="${Math.max(2,h)}" rx="4" fill="${c}" opacity=".82"/>`;
+      s+=`<text x="${xx(i)}" y="${yy(d[k])-7}" text-anchor="middle" font-size="11" font-weight="800" fill="${c}">${d[k]}</text>`;});
+  }
+  el('trendSvg').innerHTML=s;
+  el('trendHint').textContent = METRIC==='temp'?'最低 / 最高气温（℃）':METRIC==='work'?'当日工作项数（取晚报口径）':'当日高危项目数';
+  el('wxPills').innerHTML = DAILY.map(d=>{
+    const ic = d.wx==='晴'?'☀':d.wx==='阴'?'☁':'☂';
+    const c = d.wx==='晴'?'warn':d.wx==='阴'?'gray':'info';
+    return `<span class="badge ${c}">${ic} ${d.d} ${d.wx} ${d.lo}~${d.hi}℃</span>`;}).join('');
+}
+function renderHzTrend(){
+  const W=400,H=230,L=30,R=12,T=20,B=42,pw=W-L-R,ph=H-T-B;
+  const vals=DAYS.map(d=>d.hzT.length), max=9;
+  const bw=pw/DAYS.length*.56;
+  let s='';
+  for(let i=0;i<=3;i++){const y=T+ph-(max/3*i)/max*ph;
+    s+=`<line class="gridline" x1="${L}" y1="${y}" x2="${W-R}" y2="${y}"/><text class="axis" x="${L-6}" y="${y+3.5}" text-anchor="end">${Math.round(max/3*i)}</text>`;}
+  DAYS.forEach((d,i)=>{
+    const cx=L+pw/DAYS.length*(i+.5), y=T+ph-(vals[i]/max)*ph;
+    const c=vals[i]>=8?'#ff5d5d':vals[i]>=4?'#ffc857':'#3ddc97';
+    s+=`<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(2,T+ph-y)}" rx="4" fill="${c}" opacity=".85"/>`;
+    s+=`<text x="${cx}" y="${y-6}" text-anchor="middle" font-size="11" font-weight="800" fill="${c}">${vals[i]}</text>`;
+    s+=`<text class="axis" x="${cx}" y="${H-24}" text-anchor="middle">${d.date}</text>`;
+    s+=`<text class="axis" x="${cx}" y="${H-10}" text-anchor="middle" style="font-size:9px">${d.label.replace('第','D').replace('天','')}</text>`;
+  });
+  el('hzSvg').innerHTML=s;
+}
+
+/* ==================== 日期切换 / 作业表 ==================== */
+function renderTabs(){
+  el('dayTabs').innerHTML = DAYS.map((d,i)=>`<button class="tab ${i===CUR?'on':''}" data-i="${i}">${d.tab}</button>`).join('')
+    + `<span style="margin-left:auto;font-size:11.5px;color:var(--dim)">切按期次查看当日工作 / 明日计划 / 高危项目</span>`;
+  el('dayTabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{CUR=+b.dataset.i;renderAll();});
+}
+function renderWork(){
+  const d=DAYS[CUR];
+  el('todayTitle').textContent = d.title+' · 今日工作';
+  el('todayCount').textContent = d.today.length+' 项';
+  el('tmCount').textContent = d.tomorrow.length+' 项';
+  el('hzCount').textContent = d.hzT.length+' 项';
+  el('hznCount').textContent = d.hzN.length+' 项';
+  el('dayMeta').innerHTML = `<span class="badge acc">${d.label}</span> <span class="badge gray">${d.wx} ${d.lo}~${d.hi}℃</span> <span class="badge ok">质量受控</span>` + (d.note?` <span class="badge warn" title="${esc(d.note)}">${esc(d.noteLabel||'注')}</span>`:'');
+  const units=[...new Set(d.today.map(r=>r[3]))].sort();
+  const sel=el('unitFilter'), keep=sel.value;
+  sel.innerHTML='<option value="">全部施工单位</option>'+units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  sel.value = units.includes(keep)?keep:'';
+  const q=el('searchBox').value.trim().toLowerCase();
+  const rows=d.today.filter(r=>(!sel.value||r[3]===sel.value) && (!q||(r[1]+r[2]+r[3]+r[4]).toLowerCase().includes(q)));
+  el('workTable').querySelector('tbody').innerHTML = rows.length?rows.map(r=>{
+    const [cl,lab]=statusOf(r[1]);
+    return `<tr><td class="seq">${r[0]}</td><td class="work"><span class="st ${cl}">${lab}</span>${esc(r[1])}</td>
+      <td class="who">${esc(r[2])}</td><td class="unit"><span class="unit-tag" style="border-color:${color(r[3])}55;color:${color(r[3])}">${esc(r[3])}</span></td>
+      <td style="color:var(--muted);white-space:nowrap">${esc(r[4])}</td></tr>`;}).join('')
+    : `<tr><td colspan="5" class="empty">没有匹配的作业项，试试清空搜索或切换单位</td></tr>`;
+  const sc={};d.today.forEach(r=>{const k=statusOf(r[1])[1];sc[k]=(sc[k]||0)+1;});
+  el('statPills').innerHTML = Object.entries(sc).map(([k,v])=>{
+    const c={完成:'ok',进度:'info',顺延:'warn',开工:'acc',计划:'gray',在办:'gray'}[k]||'gray';
+    return `<span class="badge ${c}">${k} ${v}</span>`;}).join('')
+    + `<span class="badge gray">当前显示 ${rows.length} / ${d.today.length}</span>`;
+  el('tmList').innerHTML = d.tomorrow.map(r=>`<li><span class="num">${r[0]}</span><span class="tx">${esc(r[1])}</span><span class="u">${esc(r[2])}</span></li>`).join('')||'<li class="empty">无</li>';
+  const hzHtml = (a,empty) => a.length?a.map((t,i)=>{
+    const mk=t.startsWith('★')?'<span class="mk">★</span>':t.startsWith('▲')?'<span class="mk tri">▲</span>':'<span class="mk" style="color:var(--dim)">●</span>';
+    return `<li><span class="num">${i+1}</span>${mk}<span class="tx">${esc(t.replace(/^[★▲]/,''))}</span></li>`;}).join(''):'<li class="empty">'+empty+'</li>';
+  el('hzCount').className='badge '+(d.hzT.length?'warn':'gray');
+  el('hzList').innerHTML=hzHtml(d.hzT,'该期日报未列今日高危项目'); el('hznList').innerHTML=hzHtml(d.hzN,'该期日报未列明日高危项目');
+}
+
+/* ==================== 负荷分布 ==================== */
+function renderBars(){
+  const d=DAYS[CUR], u=countBy(d.today,r=>r[3]), o=countBy(d.today,r=>r[2]);
+  const mu=Math.max(...u.map(x=>x[1]),1), mo=Math.max(...o.map(x=>x[1]),1);
+  el('unitBars').innerHTML = u.map(([k,v])=>`<div class="hbar"><div class="nm" title="${esc(k)}">${esc(k)}</div>
+    <div class="track"><i style="width:${v/mu*100}%;background:${color(k)}"></i></div><div class="v mono">${v}</div></div>`).join('')
+    + `<div class="hint">共 ${u.length} 家施工单位参与本期作业；中冶三分承担主要检修任务。</div>`;
+  el('ownerBars').innerHTML = o.map(([k,v])=>`<div class="hbar"><div class="nm">${esc(k)}</div>
+    <div class="track"><i style="width:${v/mo*100}%;background:linear-gradient(90deg,#4cc9f0,#a78bfa)"></i></div><div class="v mono">${v}</div></div>`).join('')
+    + `<div class="hint">责任者（点检）共 ${o.length} 人，施工负责人以邹中洪、史玉明、崔 海、沈 斌、李天仁等为主。</div>`;
+}
+
+/* ==================== 基础管理 ==================== */
+function renderBasic(){
+  el('stages').innerHTML=STAGES.map(s=>{
+    const b=s.st==='done'?'<span class="badge ok">已完成</span>':s.st==='active'?'<span class="badge acc">进行中</span>':'<span class="badge gray">待启动</span>';
+    return `<div class="stage ${s.st==='active'?'active':''}"><div class="s-h"><div class="s-t">${s.t}</div>${b}</div>
+      <div class="mono" style="color:var(--acc);font-size:12px;font-weight:700">${s.d}</div><div class="s-d">${s.s}</div></div>`;}).join('');
+  el('stdChips').innerHTML=STANDARDS.map((s,i)=>`<span class="chip"><b>${String(i+1).padStart(2,'0')}</b>${s}</span>`).join('');
+  el('matrixTable').querySelector('tbody').innerHTML=ZONES.map((z,i)=>
+    `<tr><td class="seq">${i+1}</td><td class="zone">${esc(z[0])}</td><td class="ppl">${esc(z[1])}</td><td class="cop">${esc(z[2])}</td></tr>`).join('');
+  el('notes').innerHTML=NOTES.map((n,i)=>`<div class="note-item"><b>0${i+1}</b><span>${esc(n)}</span></div>`).join('');
+}
+
+/* ==================== 总控 ==================== */
+function renderAll(){ renderKPI();renderTimeline();renderWork();renderBars();renderTabs(); }
+el('searchBox').oninput=renderWork;
+el('unitFilter').onchange=renderWork;
+document.querySelectorAll('[data-metric]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-metric]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');METRIC=b.dataset.metric;renderTrend();});
+el('themeBtn').onclick=()=>{
+  const light=document.documentElement.dataset.theme==='light';
+  document.documentElement.dataset.theme=light?'dark':'light';
+  el('themeBtn').textContent=light?'☀ 日间':'☾ 夜间';
+  renderTimeline();};
+el('printBtn').onclick=()=>window.print();
+function tick(){const d=new Date();el('clock').textContent=d.toLocaleTimeString('zh-CN',{hour12:false});}
+setInterval(tick,1000);tick();
+renderChain();renderTrend();renderHzTrend();renderBasic();renderAll();
+window.addEventListener('resize',renderTimeline);
+
+</script>
+
+</body>
+</html>
